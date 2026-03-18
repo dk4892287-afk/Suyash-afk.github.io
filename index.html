@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Pro Platform Game</title>
+  <style>
+    body { margin:0; overflow:hidden; font-family:Arial;}
+    canvas { display:block; background:skyblue; }
+
+    #score {
+      position:fixed;
+      top:10px;
+      left:10px;
+      color:white;
+      font-size:20px;
+      font-weight:bold;
+    }
+
+    .controls {
+      position:fixed;
+      bottom:20px;
+      width:100%;
+      display:flex;
+      justify-content:center;
+      gap:10px;
+    }
+
+    button {
+      padding:15px;
+      font-size:18px;
+      border:none;
+      border-radius:10px;
+      background:#333;
+      color:white;
+    }
+  </style>
+</head>
+<body>
+
+<div id="score">Score: 0</div>
+
+<canvas id="game"></canvas>
+
+<div class="controls">
+  <button onclick="moveLeft()">⬅️</button>
+  <button onclick="jump()">⬆️</button>
+  <button onclick="moveRight()">➡️</button>
+</div>
+
+<script>
+const canvas = document.getElementById("game");
+const ctx = canvas.getContext("2d");
+
+canvas.width = window.innerWidth;
+canvas.height = window.innerHeight;
+
+let player = {
+  x:100, y:300, w:40, h:40,
+  dx:0, dy:0,
+  speed:5,
+  gravity:0.5,
+  jump:-10
+};
+
+let ground = canvas.height - 100;
+let score = 0;
+
+let coins = [
+  {x:300, y:300},
+  {x:600, y:250},
+  {x:900, y:300}
+];
+
+let enemy = {x:500, y:310, w:40, h:40, dir:2};
+
+function moveLeft(){ player.dx = -player.speed; }
+function moveRight(){ player.dx = player.speed; }
+function jump(){ player.dy = player.jump; }
+
+document.addEventListener("keyup", ()=> player.dx = 0);
+
+function collision(a,b){
+  return a.x < b.x + 30 &&
+         a.x + a.w > b.x &&
+         a.y < b.y + 30 &&
+         a.y + a.h > b.y;
+}
+
+function update(){
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+
+  // movement
+  player.x += player.dx;
+  player.dy += player.gravity;
+  player.y += player.dy;
+
+  // ground
+  if(player.y + player.h > ground){
+    player.y = ground - player.h;
+    player.dy = 0;
+  }
+
+  // draw ground
+  ctx.fillStyle="green";
+  ctx.fillRect(0,ground,canvas.width,100);
+
+  // draw player
+  ctx.fillStyle="red";
+  ctx.fillRect(player.x,player.y,player.w,player.h);
+
+  // coins
+  ctx.fillStyle="yellow";
+  coins.forEach((coin,i)=>{
+    ctx.beginPath();
+    ctx.arc(coin.x,coin.y,10,0,Math.PI*2);
+    ctx.fill();
+
+    if(collision(player,{x:coin.x,y:coin.y,w:20,h:20})){
+      coins.splice(i,1);
+      score += 10;
+      document.getElementById("score").innerText="Score: "+score;
+    }
+  });
+
+  // enemy movement
+  enemy.x += enemy.dir;
+  if(enemy.x < 0 || enemy.x > canvas.width-40) enemy.dir *= -1;
+
+  ctx.fillStyle="black";
+  ctx.fillRect(enemy.x,enemy.y,enemy.w,enemy.h);
+
+  // enemy collision
+  if(collision(player,enemy)){
+    alert("Game Over! Score: " + score);
+    location.reload();
+  }
+
+  requestAnimationFrame(update);
+}
+
+update();
+</script>
+
+</body>
+</html>
